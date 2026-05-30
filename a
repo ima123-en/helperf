@@ -1,0 +1,114 @@
+-- SCRIPT 4: HELPER BASE INFO + 1.5s HOOK
+local Players=game:GetService("Players")
+local RunService=game:GetService("RunService")
+local PlayerGui=Players.LocalPlayer:WaitForChild("PlayerGui")
+local G=getGlobalEnv()
+
+local gui=Instance.new("ScreenGui")
+gui.Name="Helper_UI"
+gui.ResetOnSpawn=false
+gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
+gui.Parent=PlayerGui
+
+local frame=Instance.new("Frame",gui)
+frame.Size=UDim2.new(0,260,0,110)
+frame.Position=UDim2.new(0,20,0.35,-55)
+frame.BackgroundColor3=Color3.fromRGB(18,18,28)
+frame.BorderSizePixel=0
+Instance.new("UICorner",frame).CornerRadius=UDim.new(0,10)
+
+local title=Instance.new("TextLabel",frame)
+title.Size=UDim2.new(1,-10,0,24)
+title.Position=UDim2.new(0,6,0,4)
+title.BackgroundTransparency=1
+title.Text="Base Info"
+title.Font=Enum.Font.GothamBold
+title.TextSize=13
+title.TextXAlignment=Enum.TextXAlignment.Left
+title.TextColor3=Color3.fromRGB(240,240,255)
+
+local ownerLabel=Instance.new("TextLabel",frame)
+ownerLabel.Size=UDim2.new(1,-12,0,20)
+ownerLabel.Position=UDim2.new(0,6,0,30)
+ownerLabel.BackgroundTransparency=1
+ownerLabel.Font=Enum.Font.Gotham
+ownerLabel.TextSize=12
+ownerLabel.TextColor3=Color3.fromRGB(220,215,235)
+ownerLabel.TextXAlignment=Enum.TextXAlignment.Left
+ownerLabel.Text="Owner: -"
+
+local cdLabel=Instance.new("TextLabel",frame)
+cdLabel.Size=UDim2.new(1,-12,0,20)
+cdLabel.Position=UDim2.new(0,6,0,50)
+cdLabel.BackgroundTransparency=1
+cdLabel.Font=Enum.Font.Gotham
+cdLabel.TextSize=12
+cdLabel.TextColor3=Color3.fromRGB(220,215,235)
+cdLabel.TextXAlignment=Enum.TextXAlignment.Left
+cdLabel.Text="Base Cooldown: -"
+
+local distLabel=Instance.new("TextLabel",frame)
+distLabel.Size=UDim2.new(1,-12,0,20)
+distLabel.Position=UDim2.new(0,6,0,70)
+distLabel.BackgroundTransparency=1
+distLabel.Font=Enum.Font.Gotham
+distLabel.TextSize=12
+distLabel.TextColor3=Color3.fromRGB(220,215,235)
+distLabel.TextXAlignment=Enum.TextXAlignment.Left
+distLabel.Text="Distance: -"
+
+local function getCooldownLabelForPlot(plot)
+    local purchases=plot:FindFirstChild("Purchases")
+    if not purchases then return nil end
+    local pb=purchases:FindFirstChild("PlotBlock")
+    if not pb then return nil end
+    local main=pb:FindFirstChild("Main")
+    if not main then return nil end
+    local bb=main:FindFirstChild("BillboardGui")
+    if not bb then return nil end
+    local t=bb:FindFirstChild("RemainingTime")
+    if t and t:IsA("TextLabel")then return t end
+    for _,d in ipairs(bb:GetDescendants())do
+        if d:IsA("TextLabel")and d.Name=="RemainingTime"then return d end
+    end
+    return nil
+end
+
+local function parseCooldownSeconds(txt)
+    if not txt or txt==""then return nil end
+    local n=tonumber((txt:gsub("[^%d%.]","")))
+    return n
+end
+
+RunService.Heartbeat:Connect(function()
+    local owner,plot=G.findPlotPlayerIsOn()
+    if not owner or not plot then
+        ownerLabel.Text="Owner: (kein Plot)"
+        cdLabel.Text="Base Cooldown: -"
+        distLabel.Text="Distance: -"
+        return
+    end
+    ownerLabel.Text="Owner: "..(owner.DisplayName or owner.Name)
+    local cdl=getCooldownLabelForPlot(plot)
+    local cdSec=nil
+    if cdl and cdl.Text and cdl.Text~=""then
+        cdLabel.Text="Base Cooldown: "..cdl.Text
+        cdSec=parseCooldownSeconds(cdl.Text)
+    else
+        cdLabel.Text="Base Cooldown: -"
+    end
+    local hrp=G.getHRP()
+    if hrp then
+        local center=G.getPlotCenter(plot)
+        if center then
+            distLabel.Text=string.format("Distance: %.1f studs",(hrp.Position-center).Magnitude)
+        else
+            distLabel.Text="Distance: -"
+        end
+    else
+        distLabel.Text="Distance: -"
+    end
+    if G._auto15Hook and cdSec then
+        G._auto15Hook(cdSec)
+    end
+end)
